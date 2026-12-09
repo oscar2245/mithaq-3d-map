@@ -2818,11 +2818,12 @@ boot();
   });
   back.addEventListener('click', () => {
     hero.style.display = '';
-    requestAnimationFrame(() => hero.classList.remove('gone'));
+    void hero.offsetHeight;          // force a reflow so the fade-in actually plays
+    hero.classList.remove('gone');
     back.hidden = true;
   });
 })();
 
 </script>
 </body>
-  </html>
+    </html>
