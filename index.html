@@ -601,6 +601,10 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
 
 .assist-bubble{bottom:300px;right:12px}
 
+/* v6: attention pill moved off the building */
+.hud-top{justify-content:flex-end;top:2px}
+.hud-count{font-size:10px;padding:4px 9px;background:rgba(6,34,76,.72)}
+
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -1677,7 +1681,7 @@ function makeWalker(shirt) {
   bub.renderOrder = 9;
   g.add(bub);
 
-  g.scale.setScalar(1.4);
+  g.scale.setScalar(1.55);
   building.add(g);
   return { g, legL, legR, armL, armR, bub };
 }
@@ -2252,9 +2256,9 @@ function fitDistance() {
   };
   let d = 26;
   let m = measure(d);
-  if (m.sy > 0.001) d = d * m.sy / 1.42;
+  if (m.sy > 0.001) d = d * m.sy / 1.28;
   m = measure(d);
-  const dWidth = d * m.sx / 2.05;
+  const dWidth = d * m.sx / 1.92;
   baseRadius = Math.max(d, dWidth);
   cam.radius = baseRadius;
   placeCamera();
@@ -2737,4 +2741,4 @@ boot();
 
 </script>
 </body>
-                                               </html>
+</html>
