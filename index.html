@@ -647,6 +647,23 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
   box-shadow:0 14px 34px rgba(0,10,26,.45), inset 0 0 0 1px rgba(255,255,255,.55) !important;
   filter:none !important}
 
+/* v12: command box + return button */
+.cmd-row{display:flex;gap:6px;margin:0 0 8px}
+.cmd-input{flex:1 1 auto;min-width:0;background:rgba(6,32,74,.55);border:1px solid rgba(190,220,255,.28);
+  border-radius:12px;padding:9px 11px;color:#EAF2FF;font-family:inherit;font-size:11px;outline:none}
+.cmd-input::placeholder{color:#8FAED4}
+.cmd-send{flex:0 0 auto;border:1px solid rgba(255,81,0,.55);background:rgba(255,81,0,.16);color:#FFD9C2;
+  font-family:inherit;font-size:11px;font-weight:700;padding:0 13px;border-radius:12px;cursor:pointer}
+
+/* v12b: keep the command row and the extra button inside the card */
+.shell-row{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.quick-actions{min-width:0;overflow:hidden;box-sizing:border-box}
+.cmd-row{width:100%;box-sizing:border-box;margin:0 0 6px}
+.cmd-input{width:100%;min-width:0;box-sizing:border-box;padding:7px 9px;font-size:10px}
+.cmd-send{padding:0 10px;font-size:10px}
+.qa-grid{grid-template-columns:1fr 1fr;gap:5px}
+.qa-btn{padding:6px 2px;font-size:10px}
+
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -760,11 +777,16 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
 
         <div class="quick-actions" id="quick-actions">
           <div class="qa-head">أوامر سريعة</div>
+          <div class="cmd-row">
+            <input id="cmd-input" class="cmd-input" type="text" placeholder="اكتب أمر… اجمع الفريق في قاعة الاجتماعات" autocomplete="off">
+            <button id="cmd-send" class="cmd-send" type="button">نفّذ</button>
+          </div>
           <div class="qa-grid">
             <button class="qa-btn" id="qa-meeting" type="button">اجتماع جديد</button>
             <button class="qa-btn" id="qa-team" type="button">إرسال فريق</button>
             <button class="qa-btn" id="qa-visitor" type="button">دعوة زائر</button>
             <button class="qa-btn" id="qa-reports" type="button">عرض التقارير</button>
+            <button class="qa-btn" id="qa-return" type="button">رجّع الموظفين</button>
           </div>
         </div>
       </div>
@@ -2644,7 +2666,7 @@ function scenarioEnd() {
 
 /* (أ) استقبال زائر: باب ← استقبال ← وقفة مع فقاعة ← قاعة الاجتماعات ← خروج */
 function runVisitor() {
-  if (scenarioRunning) return;
+  if (scenarioRunning) { scenarioEnd(); teamState = 'desks'; }
   scenarioRunning = 'visitor';
   for (const w of walkers) { w.g.visible = false; }
   const v = actor(0x6BE0A0);
@@ -2652,17 +2674,17 @@ function runVisitor() {
   const zRec = cellZ(2) + 1.75;
   actorAt(v, 0, zIn);
   actorWalk(v, [new THREE.Vector3(0, 0, cellZ(ROWS - 1) - 0.4), new THREE.Vector3(0, 0, zRec)], 1.6);
-  actorTalk(v, 2.8, true);
-  actorWalk(v, [new THREE.Vector3(0, 0, zRec), new THREE.Vector3(0, 0, cellZ(3)), new THREE.Vector3(-1.1, 0, cellZ(3))], 1.6);
-  actorTalk(v, 1.8, false);
-  actorWalk(v, [new THREE.Vector3(-1.1, 0, cellZ(3)), new THREE.Vector3(0, 0, cellZ(3)), new THREE.Vector3(0, 0, zIn)], 1.7);
+  actorTalk(v, 3.2, true);
+  actorWalk(v, [new THREE.Vector3(0, 0, zRec), new THREE.Vector3(0, 0, cellZ(2) + 0.2), new THREE.Vector3(0.95, 0, cellZ(2) - 1.35)], 1.6);
+  actorTalk(v, 2.4, false);
+  actorWalk(v, [new THREE.Vector3(0.95, 0, cellZ(2) - 1.35), new THREE.Vector3(0, 0, cellZ(2) + 0.2), new THREE.Vector3(0, 0, zIn)], 1.7);
   actorHide(v);
   v.onDone = scenarioEnd;
 }
 
 /* (ب) اجتماع: الموظفين يمشوا على الممرات ويقعدوا على كراسي القاعة ويرجعوا */
 function runMeeting() {
-  if (scenarioRunning) return;
+  if (scenarioRunning) { scenarioEnd(); teamState = 'desks'; }
   scenarioRunning = 'meeting';
   for (const w of walkers) { w.g.visible = false; }
   const cx = -SIDE_X, cz = cellZ(3);
@@ -2753,10 +2775,12 @@ async function boot() {
     b.classList.toggle('is-on', labelsOn);
     for (const l of labels) l.visible = labelsOn;
   });
-  on('qa-meeting', runMeeting);
-  on('qa-team', runMeeting);
-  on('qa-visitor', runVisitor);
-  on('qa-reports', openReport);
+  on('qa-meeting', () => teamMeeting());
+  on('qa-team', () => teamMeeting());
+  on('qa-return', () => teamBack());
+  on('qa-visitor', () => { toast('بندخل زائر من الباب الرئيسي'); runVisitor(); });
+  on('qa-reports', () => { toast('بفتح تقرير الشركة'); openReport(); });
+  wireCommands();
   on('meeting-banner', openReport);
   document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach((x) => x.classList.remove('is-active'));
@@ -2824,6 +2848,89 @@ boot();
   });
 })();
 
+
+/* ---------------- v12: فريق للاجتماع / رجوع للمكاتب + أوامر نصية ---------------- */
+let teamState = 'desks';   // 'desks' | 'meeting'
+
+function teamSeats() {
+  const cx = -SIDE_X, cz = cellZ(3);
+  return [
+    { x: cx - 0.62, z: cz - 0.75, ry: Math.PI / 2 },
+    { x: cx - 0.62, z: cz, ry: Math.PI / 2 },
+    { x: cx - 0.62, z: cz + 0.75, ry: Math.PI / 2 },
+    { x: cx + 0.62, z: cz - 0.75, ry: -Math.PI / 2 },
+    { x: cx + 0.62, z: cz + 0.75, ry: -Math.PI / 2 }
+  ];
+}
+
+function teamMeeting() {
+  if (teamState === 'meeting' && scenarioRunning === 'team') { toast('الفريق قاعد في قاعة الاجتماعات بالفعل'); return; }
+  if (scenarioRunning) scenarioEnd();
+  teamState = 'meeting';
+  scenarioRunning = 'team';
+  for (const w of walkers) { w.g.visible = false; }
+  const cx = -SIDE_X, cz = cellZ(3);
+  const seats = [
+    { x: cx - 0.62, z: cz - 0.75, ry: Math.PI / 2 },
+    { x: cx - 0.62, z: cz, ry: Math.PI / 2 },
+    { x: cx - 0.62, z: cz + 0.75, ry: Math.PI / 2 }
+  ];
+  const shirts = [0x4C9BFF, 0xFF8A3D, 0x8B7BFF];
+  seats.forEach((seat, k) => {
+    const a = actor(shirts[k]);
+    const z0 = cellZ(2) + (k - 1) * 1.1;
+    actorAt(a, k === 0 ? -0.45 : 0.45, z0);
+    actorWalk(a, [
+      new THREE.Vector3(k === 0 ? -0.45 : 0.45, 0, z0),
+      new THREE.Vector3(k === 0 ? -0.45 : 0.45, 0, cz),
+      new THREE.Vector3(-1.15, 0, cz),
+      new THREE.Vector3(seat.x, 0, seat.z)
+    ], 1.5);
+    actorSit(a, seat.x, seat.z, seat.ry, 1e9);
+  });
+  toast('الفريق في الطريق لقاعة الاجتماعات');
+}
+
+function teamBack() {
+  if (teamState === 'desks') { toast('الفريق في مكاتبه بالفعل'); return; }
+  teamState = 'desks';
+  const cz = cellZ(3);
+  actors.forEach((a) => {
+    a.bub.visible = false;
+    a.steps = [
+      { kind: 'walk', pts: [new THREE.Vector3(-1.15, 0, cz), new THREE.Vector3(0, 0, cz), new THREE.Vector3(0, 0, cellZ(ROWS - 1))], speed: 1.6 },
+      { kind: 'hide' }
+    ];
+    a.i = 0; a.state = 'idle'; a.g.visible = true;
+  });
+  toast('رجّعنا الفريق لمكاتبه');
+}
+
+const CMD_RULES = [
+  { re: /(اجتماع|اجمع|meeting|gather)/i, say: 'تمام — بجمع الفريق في قاعة الاجتماعات', fn: () => teamMeeting() },
+  { re: /(رجّع|ارجع|رجوع|مكاتب|مكتبه|desk|return)/i, say: 'تمام — برجّع الفريق لمكاتبه', fn: () => teamBack() },
+  { re: /(زائر|ضيف|زيارة|visitor|guest)/i, say: 'تمام — بستقبل زائر من الباب', fn: () => runVisitor() },
+  { re: /(تقرير|تقارير|report)/i, say: 'تمام — بفتح تقرير الشركة', fn: () => openReport() }
+];
+
+function runCommand(text) {
+  const t = (text || '').trim();
+  if (!t) return;
+  for (const r of CMD_RULES) {
+    if (r.re.test(t)) { toast(r.say); r.fn(); return; }
+  }
+  toast('مش فاهم الأمر');
+}
+
+function wireCommands() {
+  const input = document.getElementById('cmd-input');
+  const send = document.getElementById('cmd-send');
+  if (!input || !send) return;
+  const go = () => { runCommand(input.value); input.value = ''; };
+  send.addEventListener('click', go);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+}
+
 </script>
 </body>
-    </html>
+  </html>
