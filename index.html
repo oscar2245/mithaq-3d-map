@@ -605,6 +605,9 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
 .hud-top{justify-content:flex-end;top:2px}
 .hud-count{font-size:10px;padding:4px 9px;background:rgba(6,34,76,.72)}
 
+/* v7: keep the assistant bubble off the entrance mat */
+.assist-bubble{bottom:412px !important;right:12px !important;max-width:178px}
+
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -1263,6 +1266,19 @@ function makeScreenTexture(dept) {
 function initMaterials() {
   MAT.plinth = new THREE.MeshPhysicalMaterial({ color: 0x9fa9b6, roughness: 0.36, metalness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.2 });
   MAT.floor = new THREE.MeshPhysicalMaterial({ color: 0x8f9db0, roughness: 0.24, metalness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.16 });
+  // v7: floor reads as Mithaq blue (gradient #0B57B8 -> #2E8BE8) with a light sheen
+  {
+    const fc = document.createElement('canvas'); fc.width = 4; fc.height = 256;
+    const fx = fc.getContext('2d');
+    const gr = fx.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#2E8BE8'); gr.addColorStop(0.55, '#1B6FCC'); gr.addColorStop(1, '#0B57B8');
+    fx.fillStyle = gr; fx.fillRect(0, 0, 4, 256);
+    const ft = new THREE.CanvasTexture(fc);
+    ft.colorSpace = THREE.SRGBColorSpace; ft.wrapS = ft.wrapT = THREE.ClampToEdgeWrapping;
+    MAT.floor.map = ft;
+    MAT.floor.color.set(0xffffff);
+    MAT.floor.roughness = 0.18; MAT.floor.metalness = 0.42; MAT.floor.clearcoat = 0.9;
+  }
   MAT.wall = new THREE.MeshPhysicalMaterial({ color: 0xd6d0c4, roughness: 0.88, metalness: 0.02, clearcoat: 0.15, clearcoatRoughness: 0.5 });
   MAT.glass = new THREE.MeshPhysicalMaterial({
     color: 0xa8ccff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.2,
@@ -2741,4 +2757,4 @@ boot();
 
 </script>
 </body>
-</html>
+  </html>
