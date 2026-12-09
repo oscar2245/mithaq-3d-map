@@ -1257,8 +1257,8 @@ function makeScreenTexture(dept) {
 }
 
 function initMaterials() {
-  MAT.plinth = new THREE.MeshPhysicalMaterial({ color: 0xbcc2ca, roughness: 0.36, metalness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.2 });
-  MAT.floor = new THREE.MeshPhysicalMaterial({ color: 0xa9b1bb, roughness: 0.24, metalness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.16 });
+  MAT.plinth = new THREE.MeshPhysicalMaterial({ color: 0x9fa9b6, roughness: 0.36, metalness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  MAT.floor = new THREE.MeshPhysicalMaterial({ color: 0x8f9db0, roughness: 0.24, metalness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.16 });
   MAT.wall = new THREE.MeshPhysicalMaterial({ color: 0xd6d0c4, roughness: 0.88, metalness: 0.02, clearcoat: 0.15, clearcoatRoughness: 0.5 });
   MAT.glass = new THREE.MeshPhysicalMaterial({
     color: 0xa8ccff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.2,
@@ -1300,7 +1300,7 @@ function initThree() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.94;
+  renderer.toneMappingExposure = 1.02;
   stageEl.appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
@@ -1677,6 +1677,7 @@ function makeWalker(shirt) {
   bub.renderOrder = 9;
   g.add(bub);
 
+  g.scale.setScalar(1.4);
   building.add(g);
   return { g, legL, legR, armL, armR, bub };
 }
@@ -1785,7 +1786,7 @@ function buildAtrium() {
   atriumCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.19, 0),
     new THREE.MeshPhysicalMaterial({
-      color: 0xff9a55, emissive: 0xff5100, emissiveIntensity: 2.2,
+      color: 0xff9a55, emissive: 0xff5100, emissiveIntensity: 3.0,
       roughness: 0.15, metalness: 0.35, clearcoat: 1
     })
   );
@@ -2129,7 +2130,7 @@ function buildRoom(d, i, cx, cz, rot = 0) {
   const label = new THREE.Sprite(new THREE.SpriteMaterial({
     map: makeLabelTexture(d), transparent: true, depthWrite: false, depthTest: false
   }));
-  label.scale.set(2.15, 0.62, 1);
+  label.scale.set(2.6, 0.75, 1);
   label.position.set(0, 2.05, 0);
   label.renderOrder = 8;
   g.add(label);
@@ -2251,9 +2252,9 @@ function fitDistance() {
   };
   let d = 26;
   let m = measure(d);
-  if (m.sy > 0.001) d = d * m.sy / 1.14;
+  if (m.sy > 0.001) d = d * m.sy / 1.42;
   m = measure(d);
-  const dWidth = d * m.sx / 1.86;
+  const dWidth = d * m.sx / 2.05;
   baseRadius = Math.max(d, dWidth);
   cam.radius = baseRadius;
   placeCamera();
@@ -2736,4 +2737,4 @@ boot();
 
 </script>
 </body>
-</html>
+                                               </html>
