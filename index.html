@@ -664,6 +664,15 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
 .qa-grid{grid-template-columns:1fr 1fr;gap:5px}
 .qa-btn{padding:6px 2px;font-size:10px}
 
+/* v13: compact, collapsible quick actions */
+.qa-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.qa-toggle{border:1px solid rgba(190,220,255,.3);background:rgba(255,255,255,.08);color:#CFE3FF;
+  width:22px;height:22px;border-radius:8px;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.qa-grid[hidden]{display:none !important}
+.cmd-row{margin:0}
+.cmd-input{padding:6px 9px;font-size:10px;border-radius:10px}
+.cmd-send{padding:0 9px;font-size:10px;border-radius:10px}
+
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -776,12 +785,12 @@ body.sheet-open .layla-fab{opacity:0;transform:scale(.86);pointer-events:none}
         </div>
 
         <div class="quick-actions" id="quick-actions">
-          <div class="qa-head">أوامر سريعة</div>
+          <div class="qa-head"><span>أوامر سريعة</span><button id="qa-toggle" class="qa-toggle" type="button" aria-label="توسيع">⌄</button></div>
           <div class="cmd-row">
             <input id="cmd-input" class="cmd-input" type="text" placeholder="اكتب أمر… اجمع الفريق في قاعة الاجتماعات" autocomplete="off">
             <button id="cmd-send" class="cmd-send" type="button">نفّذ</button>
           </div>
-          <div class="qa-grid">
+          <div class="qa-grid" id="qa-grid" hidden>
             <button class="qa-btn" id="qa-meeting" type="button">اجتماع جديد</button>
             <button class="qa-btn" id="qa-team" type="button">إرسال فريق</button>
             <button class="qa-btn" id="qa-visitor" type="button">دعوة زائر</button>
@@ -2805,6 +2814,7 @@ async function boot() {
 
   window.__mithaq3d = {
     highlight,
+    actors,
     openDept: (i) => openPanel(i),
     close: () => { closePanel(); closeChat(); },
     chat: () => openChat(),
@@ -2870,6 +2880,7 @@ function teamMeeting() {
   scenarioRunning = 'team';
   for (const w of walkers) { w.g.visible = false; }
   const cx = -SIDE_X, cz = cellZ(3);
+  const doorZ = cz + 1.35;
   const seats = [
     { x: cx - 0.62, z: cz - 0.75, ry: Math.PI / 2 },
     { x: cx - 0.62, z: cz, ry: Math.PI / 2 },
@@ -2878,17 +2889,17 @@ function teamMeeting() {
   const shirts = [0x4C9BFF, 0xFF8A3D, 0x8B7BFF];
   seats.forEach((seat, k) => {
     const a = actor(shirts[k]);
-    const z0 = cellZ(2) + (k - 1) * 1.1;
-    actorAt(a, k === 0 ? -0.45 : 0.45, z0);
+    const x0 = seat.x + 1.5;
+    const z0 = seat.z;
+    actorAt(a, x0, z0);
     actorWalk(a, [
-      new THREE.Vector3(k === 0 ? -0.45 : 0.45, 0, z0),
-      new THREE.Vector3(k === 0 ? -0.45 : 0.45, 0, cz),
-      new THREE.Vector3(-1.15, 0, cz),
+      new THREE.Vector3(x0, 0, z0),
       new THREE.Vector3(seat.x, 0, seat.z)
-    ], 1.5);
+    ], 2.6);
     actorSit(a, seat.x, seat.z, seat.ry, 1e9);
   });
-  toast('الفريق في الطريق لقاعة الاجتماعات');
+  setStats({ move: -3, meets: +3 });
+  toast('الفريق في قاعة الاجتماعات');
 }
 
 function teamBack() {
@@ -2903,6 +2914,7 @@ function teamBack() {
     ];
     a.i = 0; a.state = 'idle'; a.g.visible = true;
   });
+  setStats({ move: +3, meets: -3 });
   toast('رجّعنا الفريق لمكاتبه');
 }
 
@@ -2923,12 +2935,25 @@ function runCommand(text) {
 }
 
 function wireCommands() {
+  const grid = document.getElementById('qa-grid');
+  const tog = document.getElementById('qa-toggle');
+  if (grid && tog) tog.addEventListener('click', () => {
+    grid.hidden = !grid.hidden;
+    tog.textContent = grid.hidden ? '⌄' : '⌃';
+  });
   const input = document.getElementById('cmd-input');
   const send = document.getElementById('cmd-send');
   if (!input || !send) return;
   const go = () => { runCommand(input.value); input.value = ''; };
   send.addEventListener('click', go);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+}
+
+/* عدادات حالة الموظفين الحية */
+function setStats(delta) {
+  const mv = document.getElementById('sc-move'), mt = document.getElementById('sc-meets');
+  if (mv) mv.textContent = String(Math.max(0, Number(mv.textContent || 12) + (delta.move || 0)));
+  if (mt) mt.textContent = String(Math.max(0, Number(mt.textContent || 8) + (delta.meets || 0)));
 }
 
 </script>
